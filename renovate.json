@@ -255,6 +255,22 @@
       "automerge": false
     },
     {
+      "description": "Automerge routine Genproto digests in the benchmark module after benchmark validation",
+      "matchManagers": ["gomod"],
+      "matchDatasources": ["go"],
+      "matchFileNames": [".benchmarks/go.mod"],
+      "matchPackageNames": [
+        "google.golang.org/genproto/googleapis/api",
+        "google.golang.org/genproto/googleapis/rpc"
+      ],
+      "matchUpdateTypes": ["digest"],
+      "matchJsonata": ["$not(isVulnerabilityAlert = true or $exists(vulnerabilityFixVersion))"],
+      "groupName": "benchmark genproto digests",
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash"
+    },
+    {
       "description": "Validate the benchmark Python container separately",
       "matchManagers": ["dockerfile"],
       "matchFileNames": [".benchmarks/Dockerfile"],
