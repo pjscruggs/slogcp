@@ -112,6 +112,7 @@ func main() {
 	mux.HandleFunc("/log/operation", coreLoggingHandler.LogWithOperation)
 	mux.HandleFunc("/log/labels", coreLoggingHandler.LogWithLabels)
 	mux.HandleFunc("/log/grpc-api", logGRPCAPI)
+	mux.HandleFunc("/log/derived-correlation", coreLoggingHandler.LogDerivedCorrelation)
 	mux.HandleFunc("/log/http-request", coreLoggingHandler.LogHTTPRequest)
 	mux.HandleFunc("/log/http-request-inflight", coreLoggingHandler.LogHTTPRequestInflight)
 	mux.HandleFunc("/log/http-request-parser-residual", coreLoggingHandler.LogHTTPRequestParserResidual)

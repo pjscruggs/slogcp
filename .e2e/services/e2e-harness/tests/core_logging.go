@@ -169,6 +169,11 @@ func (s *CoreLoggingTestSuite) GetTests() []TestCase {
 			Execute:     s.testGRPCAPITransport,
 		},
 		{
+			Name:        "TestDerivedLoggerCorrelation",
+			Description: "Verify trace promotion through derived slogcp loggers with stdout controls",
+			Execute:     s.testDerivedLoggerCorrelation,
+		},
+		{
 			Name:        "TestOperationGrouping",
 			Description: "Verify Cloud Logging operation metadata is captured",
 			Execute:     s.testOperationGrouping,
@@ -231,6 +236,67 @@ func (s *CoreLoggingTestSuite) GetTests() []TestCase {
 	}
 
 	return tests
+}
+
+func (s *CoreLoggingTestSuite) testDerivedLoggerCorrelation(ctx context.Context) error {
+	testID := s.testRunID + "-derived-logger-" + uuid.NewString()
+	request := client.LogRequest{TestID: testID, Message: "Derived logger correlation probe"}
+	start := time.Now().Add(-time.Minute)
+	response, err := s.targetClient.LogWithSeverity(ctx, "derived-correlation", request)
+	if err != nil {
+		return fmt.Errorf("sending derived logger probe: %w", err)
+	}
+	if !response.Success {
+		return fmt.Errorf("target did not emit the derived logger probe")
+	}
+	digest := sha256.Sum256([]byte(testID))
+	rawTrace := fmt.Sprintf("%x", digest[:16])
+	expectedTrace := fmt.Sprintf("projects/%s/traces/%s", s.projectID, rawTrace)
+	expectedSpan := fmt.Sprintf("%x", digest[16:24])
+	for _, probe := range []struct {
+		name     string
+		grouped  bool
+		with     bool
+		promoted bool
+		nested   bool
+	}{
+		{name: "slogcp-root", promoted: true},
+		{name: "slogcp-with", with: true, promoted: true},
+		{name: "slogcp-group", grouped: true, promoted: true},
+		{name: "slogcp-group-with", grouped: true, with: true, promoted: true},
+		{name: "sample-root", promoted: true},
+		{name: "sample-with", with: true},
+		{name: "sample-group", grouped: true},
+		{name: "sample-nested-trace", grouped: true, nested: true},
+	} {
+		filter := fmt.Sprintf(`resource.labels.service_name=%q AND jsonPayload.message=%q`, s.serviceName, testID+"-"+probe.name)
+		entry, err := s.waitForRawLogEntry(ctx, filter, start)
+		if err != nil {
+			return fmt.Errorf("reading %s: %w", probe.name, err)
+		}
+		payload := rawEntryJSONPayload(entry)
+		attrs := payload
+		if probe.grouped {
+			attrs = nestedMap(payload, "request")
+		}
+		if attrs["fixture"] != true || (probe.with && attrs["component"] != "probe") {
+			return fmt.Errorf("%s did not preserve the custom fields: %s", probe.name, formatRawEntryForLog(entry))
+		}
+		if probe.promoted {
+			if (entry["trace"] != expectedTrace && entry["trace"] != rawTrace) ||
+				entry["spanId"] != expectedSpan || entry["traceSampled"] != true {
+				return fmt.Errorf("%s lost top-level correlation: %s", probe.name, formatRawEntryForLog(entry))
+			}
+		} else if entry["trace"] != nil || entry["spanId"] != nil {
+			return fmt.Errorf("%s unexpectedly promoted trace fields: %s", probe.name, formatRawEntryForLog(entry))
+		}
+		if probe.nested && (attrs["logging.googleapis.com/trace"] != rawTrace ||
+			attrs["logging.googleapis.com/spanId"] != expectedSpan || attrs["logging.googleapis.com/trace_sampled"] != true) {
+			return fmt.Errorf("%s did not retain nested trace fields: %s", probe.name, formatRawEntryForLog(entry))
+		}
+		log.Printf("Derived logger probe %s passed (trace promoted=%t, nested trace=%t)", probe.name, probe.promoted, probe.nested)
+	}
+	return nil
 }
 
 // testGRPCAPITransport verifies the optional exporter against Cloud Logging.
