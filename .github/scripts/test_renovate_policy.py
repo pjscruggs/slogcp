@@ -171,7 +171,7 @@ class RenovatePolicyTests(unittest.TestCase):
         self.assertLess(stable, local_example)
         self.assertFalse(RULES[local_example]["enabled"])
 
-    def test_benchmark_scopes_are_separate_and_not_yet_automergeable(self) -> None:
+    def test_benchmark_scopes_are_separate_and_default_to_manual_merge(self) -> None:
         module = rule("Validate external benchmark module dependencies separately")
         runtime = rule("Validate the benchmark Python container separately")
         self.assertEqual(module["matchFileNames"], [".benchmarks/go.mod"])
@@ -181,6 +181,32 @@ class RenovatePolicyTests(unittest.TestCase):
             self.assertEqual(candidate["additionalBranchPrefix"], "benchmarks-")
             self.assertIn("dependency-scope:benchmarks", candidate["addLabels"])
             self.assertFalse(candidate["automerge"])
+
+    def test_benchmark_digest_automerge_matches_only_genproto(self) -> None:
+        module = rule("Validate external benchmark module dependencies separately")
+        digests = rule(
+            "Automerge routine Genproto digests in the benchmark module after benchmark validation"
+        )
+        self.assertGreater(RULES.index(digests), RULES.index(module))
+        self.assertEqual(digests["matchManagers"], ["gomod"])
+        self.assertEqual(digests["matchDatasources"], ["go"])
+        self.assertEqual(digests["matchFileNames"], [".benchmarks/go.mod"])
+        self.assertCountEqual(
+            digests["matchPackageNames"],
+            [
+                "google.golang.org/genproto/googleapis/api",
+                "google.golang.org/genproto/googleapis/rpc",
+            ],
+        )
+        self.assertEqual(digests["matchUpdateTypes"], ["digest"])
+        self.assertEqual(
+            digests["matchJsonata"],
+            ["$not(isVulnerabilityAlert = true or $exists(vulnerabilityFixVersion))"],
+        )
+        self.assertNotEqual(digests["groupName"], module["groupName"])
+        self.assertTrue(digests["automerge"])
+        self.assertEqual(digests["automergeType"], "pr")
+        self.assertEqual(digests["automergeStrategy"], "squash")
 
     def test_only_locally_replaced_benchmark_self_requirement_is_ignored(self) -> None:
         candidate = rule("Preserve the locally replaced benchmark self-requirement")
