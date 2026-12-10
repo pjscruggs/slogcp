@@ -29,6 +29,7 @@ import (
 // underlying handler and overriding Handle to attach context-derived fields.
 type probeTraceHandler struct{ slog.Handler }
 
+// Handle adds the current span context to the log record before writing it.
 func (h probeTraceHandler) Handle(ctx context.Context, record slog.Record) error {
 	if span := trace.SpanContextFromContext(ctx); span.IsValid() {
 		record.AddAttrs(

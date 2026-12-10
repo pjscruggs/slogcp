@@ -238,6 +238,7 @@ func (s *CoreLoggingTestSuite) GetTests() []TestCase {
 	return tests
 }
 
+// testDerivedLoggerCorrelation compares the ingested trace fields of derived loggers.
 func (s *CoreLoggingTestSuite) testDerivedLoggerCorrelation(ctx context.Context) error {
 	testID := s.testRunID + "-derived-logger-" + uuid.NewString()
 	request := client.LogRequest{TestID: testID, Message: "Derived logger correlation probe"}
