@@ -3,7 +3,7 @@ module github.com/pjscruggs/slogcp/v2/examples/timberjack
 go 1.27.4
 
 require (
-	github.com/DeRuina/timberjack v1.4.10
+	github.com/DeRuina/timberjack v1.4.11
 	github.com/pjscruggs/slogcp/v2 v2.0.3
 )
 
@@ -19,7 +19,7 @@ require (
 	go.opentelemetry.io/otel/log v1.48.0 // indirect
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/trace v1.48.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
 
 replace github.com/pjscruggs/slogcp/v2 => ../..
