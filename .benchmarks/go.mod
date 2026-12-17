@@ -9,7 +9,7 @@ require (
 	github.com/pjscruggs/slogcp-grpc v1.0.7
 	github.com/pjscruggs/slogcp/v2 v2.0.5
 	google.golang.org/api v0.319.0
-	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb
+	google.golang.org/genproto/googleapis/api v0.0.0-20261214173527-5f09e1c32006
 )
 
 require (
