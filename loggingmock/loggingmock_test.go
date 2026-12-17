@@ -2660,7 +2660,10 @@ func TestHttpRequestPromotionOutcomes(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			payload := map[string]any{"httpRequest": tc.httpRequest}
 			root := map[string]any{"jsonPayload": payload}
-			inputBytes, _ := json.Marshal(root)
+			inputBytes, err := json.Marshal(root)
+			if err != nil {
+				t.Fatalf("marshal HTTP request fixture: %v", err)
+			}
 			out, err := TransformLogEntryJSON(string(inputBytes), now)
 			if err != nil {
 				t.Fatalf("TransformLogEntryJSON failed: %v", err)
