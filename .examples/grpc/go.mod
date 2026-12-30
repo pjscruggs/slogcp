@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/pjscruggs/slogcp/v2 v2.0.3
 	google.golang.org/grpc v1.86.0
-	google.golang.org/grpc/examples v0.0.0-20261224102300-698819aca0bc
+	google.golang.org/grpc/examples v0.0.0-20261229072243-93cbd02ef005
 )
 
 require (
